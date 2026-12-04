@@ -17,6 +17,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './test/frontend.setup.ts',
-    include: ['test/frontend/**/*.test.tsx'],
+    include: ['test/frontend/**/*.test.ts', 'test/frontend/**/*.test.tsx'],
   },
 });

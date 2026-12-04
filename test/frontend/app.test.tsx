@@ -8,6 +8,7 @@ const renderApp = (route = '/') => render(<MemoryRouter initialEntries={[route]}
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
 });
 
 describe('documentation site', () => {
@@ -15,7 +16,7 @@ describe('documentation site', () => {
     renderApp();
     expect(screen.getByRole('heading', { name: 'Ship with confidence.' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/docs/introduction');
-    expect(screen.getByText('Build a strong foundation')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /CI\/CD Foundations/i })).toHaveAttribute('href', '/learning-paths/foundations');
   });
 
   it('renders the active page and collapsible sidebar sections', async () => {
@@ -56,11 +57,11 @@ describe('documentation site', () => {
   it('shows headings, TOC links, navigation, and supports copy buttons', async () => {
     const user = userEvent.setup();
     renderApp('/docs/your-first-workflow');
-    expect(screen.getByRole('heading', { name: /the workflow file/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'The workflow file' })).toHaveAttribute('href', '#the-workflow-file');
+    expect(screen.getByRole('heading', { name: /what a workflow does/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /link to what a workflow does/i })).toHaveAttribute('href', '#what-a-workflow-does');
     expect(screen.getByRole('link', { name: /next.*workflow syntax/i })).toBeInTheDocument();
     vi.spyOn(navigator.clipboard, 'writeText');
-    await user.click(screen.getAllByRole('button', { name: 'Copy code' })[0]);
+    await user.click(screen.getAllByRole('button', { name: /copy yaml code/i })[0]);
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
   });
 
@@ -68,5 +69,16 @@ describe('documentation site', () => {
     renderApp('/docs/not-a-real-page');
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to documentation/i })).toBeInTheDocument();
+  });
+
+  it('switches themes and persists the selection', async () => {
+    const user = userEvent.setup();
+    const rendered = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
+    expect(document.documentElement).toHaveClass('dark');
+    expect(localStorage.getItem('theme')).toBe('dark');
+    rendered.unmount();
+    renderApp();
+    expect(document.documentElement).toHaveClass('dark');
   });
 });

@@ -2,7 +2,7 @@
 
 A small Express, TypeScript, React, and Vite app for learning CI/CD with GitHub Actions. The project includes a responsive documentation website, an API health endpoint, automated tests, and a production build served by Express.
 
-The documentation site covers GitHub Actions fundamentals, CI/CD concepts, advanced workflows, and hands-on labs. Documentation metadata uses Markdown-compatible frontmatter and the content is kept separate from layout components.
+The documentation site covers GitHub Actions fundamentals, CI/CD concepts, advanced workflows, guided learning paths, and hands-on labs. Educational content and curriculum data are kept separate from the shared layout and reusable learning components.
 
 ## Requirements
 
@@ -47,12 +47,18 @@ Stop the server with Ctrl+C.
 - `npm start`: run the compiled Express app, including the built documentation site.
 - `npm run verify`: run all type-checks, tests, and the production build.
 
-## Frontend structure
+## Learning curriculum and frontend structure
 
 - `src/client/App.tsx`: accessible layout, routing, sidebar, search, TOC, theme, and page navigation.
-- `src/client/content.ts`: documentation metadata and Markdown content, parsed with frontmatter.
-- `src/client/styles.css`: light-green-and-white documentation design system and responsive layout.
-- `test/frontend/app.test.tsx`: navigation, search, TOC, copy, missing-page, and responsive drawer coverage.
+- `src/client/content.ts`: 23 curriculum articles, section navigation, and lesson knowledge-check data.
+- `src/client/learningPaths.ts`: Beginner, Intermediate, and Advanced lesson sequences.
+- `src/client/labs.ts`: five guided labs with objectives, step-by-step exercises, verification, troubleshooting, and concealed solutions.
+- `src/client/MarkdownContent.tsx`: Markdown/GFM rendering, heading anchors, syntax-styled fenced blocks, and block-only copy controls.
+- `src/client/EducationalComponents.tsx` and `LearningInteractions.tsx`: shared callouts, checklists, quizzes, accessible solution disclosure, and locally persisted lesson completion.
+- `src/client/styles.css`: light-green-and-white documentation design system, article styles, and responsive learning layouts.
+- `test/frontend/`: navigation and user-journey, content-integrity, Markdown, code-copy, knowledge-check, and completion tests.
+
+Routes include `/docs/:slug`, `/learning-paths`, `/learning-paths/:slug`, `/labs`, and `/labs/:slug`. Lesson completion is stored in this browser only; it is not synchronized to an account or backend.
 
 Set `VITE_GITHUB_URL` to override the repository link shown in the top navigation.
 
