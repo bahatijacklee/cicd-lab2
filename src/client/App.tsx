@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { docs, getDoc, navigation, type DocPage } from './content';
 import { MarkdownContent, parseMarkdown, TableOfContents } from './MarkdownContent';
@@ -9,6 +9,20 @@ import { learningPaths } from './learningPaths';
 import { KnowledgeCheck, LessonCompletion } from './LearningInteractions';
 import { Missing } from './SitePages';
 import { ReadingTime } from './EducationalComponents';
+
+const WorkflowPlayground = lazy(() =>
+  import('./WorkflowPlayground').then((module) => ({ default: module.WorkflowPlayground })),
+);
+
+const playgroundLessons: Record<string, string> = {
+  'your-first-workflow': 'basic-ci',
+  'workflow-syntax': 'node-build',
+  'events-and-triggers': 'basic-ci',
+  'jobs-and-steps': 'multi-job',
+  runners: 'basic-ci',
+  'matrix-builds': 'matrix',
+  'reusable-workflows': 'multi-job',
+};
 
 function Header({ onSearch, onMenu }: { onSearch: () => void; onMenu: () => void }) {
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark');
@@ -26,6 +40,7 @@ function Header({ onSearch, onMenu }: { onSearch: () => void; onMenu: () => void
         <Link to="/">Documentation</Link>
         <Link to="/learning-paths">Learning paths</Link>
         <Link to="/labs">Practical labs</Link>
+        <Link to="/playground">Workflow Playground</Link>
         <a href={import.meta.env.VITE_GITHUB_URL ?? 'https://github.com/bahatijacklee/cicd-lab2'} target="_blank" rel="noreferrer">GitHub ↗</a>
       </nav>
       <div className="top-actions">
@@ -46,6 +61,14 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
       <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
         <div className="sidebar-heading">Learn CI/CD</div>
         <nav aria-label="Documentation navigation">
+          <Link
+            onClick={onClose}
+            className={`sidebar-tool-link ${location.pathname === '/playground' ? 'active' : ''}`}
+            aria-current={location.pathname === '/playground' ? 'page' : undefined}
+            to="/playground"
+          >
+            Workflow Playground
+          </Link>
           {navigation.map((section) => (
             <div className="nav-section" key={section.title}>
               <button className="section-toggle" aria-expanded={expanded[section.title]} onClick={() => setExpanded((value) => ({ ...value, [section.title]: !value[section.title] }))}>
@@ -91,7 +114,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     const labResults = labs
       .filter((lab) => `${lab.title} ${lab.intro} ${lab.objectives.join(' ')} ${lab.steps.map((step) => `${step.title} ${step.body}`).join(' ')}`.toLowerCase().includes(normalized))
       .map((lab) => ({ title: lab.title, description: makeExcerpt(`${lab.title} ${lab.intro} ${lab.objectives.join(' ')} ${lab.steps.map((step) => `${step.title} ${step.body}`).join(' ')}`, lab.intro), href: `/labs/${lab.slug}` }));
-    return [...docResults, ...pathResults, ...labResults];
+    const toolResults = 'workflow playground pipeline simulator yaml editor'.includes(normalized)
+      ? [{ title: 'Workflow Playground', description: 'Edit GitHub Actions YAML, validate its structure, and safely simulate a workflow.', href: '/playground' }]
+      : [];
+    return [...docResults, ...pathResults, ...labResults, ...toolResults];
   }, [query]);
 
   useEffect(() => {
@@ -132,6 +158,15 @@ function DocPageView({ doc }: { doc: DocPage }) {
         <p className="lead">{doc.description}</p>
         <div className="rule" />
         <MarkdownContent html={parsed.html} />
+        {playgroundLessons[doc.slug] && (
+          <aside className="playground-callout">
+            <div>
+              <strong>Try this workflow in the playground</strong>
+              <p>Explore the {doc.title.toLowerCase()} example, edit its YAML, and inspect its structure.</p>
+            </div>
+            <Link className="button secondary" to={`/playground?template=${playgroundLessons[doc.slug]}`}>Open example →</Link>
+          </aside>
+        )}
         {doc.question && <KnowledgeCheck question={doc.question} />}
         <LessonCompletion slug={doc.slug} />
         <div className="page-nav"><span>{previous && <Link to={`/docs/${previous.slug}`} className="page-nav-card"><span>← Previous</span><strong>{previous.title}</strong></Link>}</span><span>{next && <Link to={`/docs/${next.slug}`} className="page-nav-card next"><span>Next →</span><strong>{next.title}</strong></Link>}</span></div>
@@ -166,5 +201,5 @@ export default function App() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-  return <><Header onSearch={() => setSearchOpen(true)} onMenu={() => setSidebarOpen(true)} /><div className="site-shell"><Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} /><Routes><Route path="/" element={<Home />} /><Route path="/docs/:slug" element={<DocRoute />} /><Route path="/learning-paths" element={<LearningPathsIndex />} /><Route path="/learning-paths/:slug" element={<LearningPathPage />} /><Route path="/labs" element={<LabsIndex />} /><Route path="/labs/:slug" element={<LabPage />} /><Route path="*" element={<Missing />} /></Routes></div>{searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}</>;
+  return <><Header onSearch={() => setSearchOpen(true)} onMenu={() => setSidebarOpen(true)} /><div className="site-shell"><Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} /><Routes><Route path="/" element={<Home />} /><Route path="/docs/:slug" element={<DocRoute />} /><Route path="/learning-paths" element={<LearningPathsIndex />} /><Route path="/learning-paths/:slug" element={<LearningPathPage />} /><Route path="/labs" element={<LabsIndex />} /><Route path="/labs/:slug" element={<LabPage />} /><Route path="/playground" element={<Suspense fallback={<main className="content-layout" aria-busy="true">Loading Workflow Playground…</main>}><WorkflowPlayground /></Suspense>} /><Route path="*" element={<Missing />} /></Routes></div>{searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}</>;
 }
